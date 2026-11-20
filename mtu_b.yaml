@@ -1,0 +1,46 @@
+# overlay.yaml: my data centre, as data. build_overlay.py builds it; make_page6.py publishes it.
+#
+# How addresses are given out:
+#   - hypervisors get .1, .2, .3 ... of the underlay network, in the order listed;
+#   - a tenant's VMs get .10, .11, .12 ... of the tenant's network, in the order listed;
+#   - each VM's MAC address is 02:VV:VV:VV:00:XX: the tenant's VNI in the middle, and the last
+#     byte of the VM's address at the end. Two VMs can share an address, never a MAC.
+#
+# My design: 4 hypervisors, 3 tenants.
+#   - green and orange both use 10.6.60.0/24 (overlapping, kept apart by VNI 610 vs 620);
+#   - green spans hv1, hv2, hv3; orange spans hv1, hv3, hv4; purple spans hv2, hv4;
+#   - every hypervisor hosts two tenants.
+# MTU plan: fix B - tenants stay 1500, underlay raised to 9000 (jumbo frames).
+
+student_id_last4: "2206"
+
+underlay:
+  network: 10.6.0.0/24
+  mtu: 9000                    # the largest IP packet the underlay carries
+
+hypervisors: [hv1, hv2, hv3, hv4]
+
+tenants:
+  - name: green
+    vni: 610
+    network: 10.6.60.0/24
+    mtu: 1500 # the largest IP packet this tenant's VMs send
+    vms:                       # [VM name, the hypervisor it runs on]
+      - [green1, hv1]          # 10.6.60.10
+      - [green2, hv2]          # 10.6.60.11
+      - [green3, hv3]          # 10.6.60.12
+  - name: orange
+    vni: 620
+    network: 10.6.60.0/24      # the same addresses as green, on purpose
+    mtu: 1500 
+    vms:
+      - [orange1, hv1]         # 10.6.60.10
+      - [orange2, hv3]         # 10.6.60.11
+      - [orange3, hv4]         # 10.6.60.12
+  - name: purple
+    vni: 630
+    network: 10.6.70.0/24
+    mtu: 1500 
+    vms:
+      - [purple1, hv2]         # 10.6.70.10
+      - [purple2, hv4]         # 10.6.70.11
