@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay 2206: my data centre, from data</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1f2937; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; } h2 { margin-top: 2.2rem; border-bottom: 1px solid #e5e7eb; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin-bottom: 1rem; } th, td { border-bottom: 1px solid #e5e7eb; padding: .35rem .5rem; text-align: left; }
+  pre { background: #111827; color: #f3f4f6; padding: .8rem; border-radius: .4rem; overflow-x: auto; font-size: .82rem; }
+  pre.mermaid { background: none; color: inherit; } pre.missing { background: #fef2f2; color: #991b1b; }
+  .meta, .file { color: #6b7280; font-size: .85rem; } code { font-size: .88em; }
+</style>
+</head>
+<body>
+<p class="meta"><a href="../">← Week 2: my network, built from data</a> · <a href="../week3/">Week 3: routed, from data</a></p>
+<h1>My data centre overlay, from data</h1>
+<p class="meta">Student ID ending 2206 · generated from <code>overlay.yaml</code> by <code>make_page6.py</code> on 2026-11-20</p>
+<p id="summary">4 hypervisors and 3 tenants (8 VMs) on <code>10.6.0.0/16</code>, joined by VXLAN.
+Every tenant's MTU was checked against the underlay before anything was built.</p>
+<p>Repository: <a id="repository" href="https://github.com/aimanhnu/netlab">https://github.com/aimanhnu/netlab</a></p>
+
+<h2>The design</h2>
+<h3>Hypervisors and the underlay</h3>
+<section id="hypervisors"><p>Underlay <code>10.6.0.0/24</code>, MTU 9000.</p><table><tr><th>Hypervisor</th><th>Underlay address</th><th>VMs</th></tr><tr><td>hv1</td><td><code>10.6.0.1</code></td><td>green1 (green), orange1 (orange)</td></tr><tr><td>hv2</td><td><code>10.6.0.2</code></td><td>green2 (green), purple1 (purple)</td></tr><tr><td>hv3</td><td><code>10.6.0.3</code></td><td>green3 (green), orange2 (orange)</td></tr><tr><td>hv4</td><td><code>10.6.0.4</code></td><td>orange3 (orange), purple2 (purple)</td></tr></table></section>
+<section id="tenants"><h3>green: VNI 610, <code>10.6.60.0/24</code>, MTU 1500</h3><table><tr><th>VM</th><th>On</th><th>Address</th><th>MAC</th></tr><tr><td>green1</td><td>hv1</td><td><code>10.6.60.10</code></td><td><code>02:00:02:62:00:0a</code></td></tr><tr><td>green2</td><td>hv2</td><td><code>10.6.60.11</code></td><td><code>02:00:02:62:00:0b</code></td></tr><tr><td>green3</td><td>hv3</td><td><code>10.6.60.12</code></td><td><code>02:00:02:62:00:0c</code></td></tr></table>
+<h3>orange: VNI 620, <code>10.6.60.0/24</code>, MTU 1500</h3><table><tr><th>VM</th><th>On</th><th>Address</th><th>MAC</th></tr><tr><td>orange1</td><td>hv1</td><td><code>10.6.60.10</code></td><td><code>02:00:02:6c:00:0a</code></td></tr><tr><td>orange2</td><td>hv3</td><td><code>10.6.60.11</code></td><td><code>02:00:02:6c:00:0b</code></td></tr><tr><td>orange3</td><td>hv4</td><td><code>10.6.60.12</code></td><td><code>02:00:02:6c:00:0c</code></td></tr></table>
+<h3>purple: VNI 630, <code>10.6.70.0/24</code>, MTU 1500</h3><table><tr><th>VM</th><th>On</th><th>Address</th><th>MAC</th></tr><tr><td>purple1</td><td>hv2</td><td><code>10.6.70.10</code></td><td><code>02:00:02:76:00:0a</code></td></tr><tr><td>purple2</td><td>hv4</td><td><code>10.6.70.11</code></td><td><code>02:00:02:76:00:0b</code></td></tr></table></section>
+<h3>Diagram</h3>
+<pre class="mermaid" id="diagram">graph TB
+  s1[[underlay switch s1]]
+  hv1[&quot;hv1&lt;br&gt;10.6.0.1&quot;] --- s1
+  hv2[&quot;hv2&lt;br&gt;10.6.0.2&quot;] --- s1
+  hv3[&quot;hv3&lt;br&gt;10.6.0.3&quot;] --- s1
+  hv4[&quot;hv4&lt;br&gt;10.6.0.4&quot;] --- s1
+  green1(&quot;green1&lt;br&gt;10.6.60.10&lt;br&gt;green · VNI 610&quot;) --- hv1
+  green2(&quot;green2&lt;br&gt;10.6.60.11&lt;br&gt;green · VNI 610&quot;) --- hv2
+  green3(&quot;green3&lt;br&gt;10.6.60.12&lt;br&gt;green · VNI 610&quot;) --- hv3
+  orange1(&quot;orange1&lt;br&gt;10.6.60.10&lt;br&gt;orange · VNI 620&quot;) --- hv1
+  orange2(&quot;orange2&lt;br&gt;10.6.60.11&lt;br&gt;orange · VNI 620&quot;) --- hv3
+  orange3(&quot;orange3&lt;br&gt;10.6.60.12&lt;br&gt;orange · VNI 620&quot;) --- hv4
+  purple1(&quot;purple1&lt;br&gt;10.6.70.10&lt;br&gt;purple · VNI 630&quot;) --- hv2
+  purple2(&quot;purple2&lt;br&gt;10.6.70.11&lt;br&gt;purple · VNI 630&quot;) --- hv4</pre>
+
+<h2>VTEP commands, as built</h2>
+<p>What <code>tenant_commands()</code> ran on each hypervisor.</p>
+<section id="commands"><h3>hv1</h3>
+<pre id="commands-hv1">ip link add br610 type bridge
+ip link set br610 up
+ip link add vxlan610 type vxlan id 610 local 10.6.0.1 dstport 4789 dev hv1-eth0
+ip link set vxlan610 master br610
+ip link set vxlan610 up
+ip link set hv1-eth1 master br610
+ip link set hv1-eth1 up
+bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.2
+bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.3
+ip link add br620 type bridge
+ip link set br620 up
+ip link add vxlan620 type vxlan id 620 local 10.6.0.1 dstport 4789 dev hv1-eth0
+ip link set vxlan620 master br620
+ip link set vxlan620 up
+ip link set hv1-eth2 master br620
+ip link set hv1-eth2 up
+bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.3
+bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.4</pre>
+<h3>hv2</h3>
+<pre id="commands-hv2">ip link add br610 type bridge
+ip link set br610 up
+ip link add vxlan610 type vxlan id 610 local 10.6.0.2 dstport 4789 dev hv2-eth0
+ip link set vxlan610 master br610
+ip link set vxlan610 up
+ip link set hv2-eth1 master br610
+ip link set hv2-eth1 up
+bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.1
+bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.3
+ip link add br630 type bridge
+ip link set br630 up
+ip link add vxlan630 type vxlan id 630 local 10.6.0.2 dstport 4789 dev hv2-eth0
+ip link set vxlan630 master br630
+ip link set vxlan630 up
+ip link set hv2-eth2 master br630
+ip link set hv2-eth2 up
+bridge fdb append 00:00:00:00:00:00 dev vxlan630 dst 10.6.0.4</pre>
+<h3>hv3</h3>
+<pre id="commands-hv3">ip link add br610 type bridge
+ip link set br610 up
+ip link add vxlan610 type vxlan id 610 local 10.6.0.3 dstport 4789 dev hv3-eth0
+ip link set vxlan610 master br610
+ip link set vxlan610 up
+ip link set hv3-eth1 master br610
+ip link set hv3-eth1 up
+bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.1
+bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.2
+ip link add br620 type bridge
+ip link set br620 up
+ip link add vxlan620 type vxlan id 620 local 10.6.0.3 dstport 4789 dev hv3-eth0
+ip link set vxlan620 master br620
+ip link set vxlan620 up
+ip link set hv3-eth2 master br620
+ip link set hv3-eth2 up
+bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.1
+bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.4</pre>
+<h3>hv4</h3>
+<pre id="commands-hv4">ip link add br620 type bridge
+ip link set br620 up
+ip link add vxlan620 type vxlan id 620 local 10.6.0.4 dstport 4789 dev hv4-eth0
+ip link set vxlan620 master br620
+ip link set vxlan620 up
+ip link set hv4-eth1 master br620
+ip link set hv4-eth1 up
+bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.1
+bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.3
+ip link add br630 type bridge
+ip link set br630 up
+ip link add vxlan630 type vxlan id 630 local 10.6.0.4 dstport 4789 dev hv4-eth0
+ip link set vxlan630 master br630
+ip link set vxlan630 up
+ip link set hv4-eth2 master br630
+ip link set hv4-eth2 up
+bridge fdb append 00:00:00:00:00:00 dev vxlan630 dst 10.6.0.2</pre></section>
+
+<h2>Evidence from the running overlay</h2>
+<section id="evidence"><h3>check_mtu() refusing the black-hole design</h3>
+<p class="file">evidence6/check.txt</p>
+<pre id="evidence-check">PROBLEM: tenant green: MTU 1500 + 50 bytes of VXLAN = 1550, 50 bytes too big for the underlay MTU 1500 (lower the tenant MTU to 1450 or raise the underlay MTU to 1550)
+PROBLEM: tenant orange: MTU 1500 + 50 bytes of VXLAN = 1550, 50 bytes too big for the underlay MTU 1500 (lower the tenant MTU to 1450 or raise the underlay MTU to 1550)
+PROBLEM: tenant purple: MTU 1500 + 50 bytes of VXLAN = 1550, 50 bytes too big for the underlay MTU 1500 (lower the tenant MTU to 1450 or raise the underlay MTU to 1550)
+Fix the design and try again: nothing was built.</pre>
+<h3>Flood and learn: the VTEP table before, the flooded broadcast, the table after</h3>
+<p class="file">evidence6/flood.txt</p>
+<pre id="evidence-flood">== hv1: vxlan610 before any traffic
+3a:41:bc:b8:53:f2 vlan 1 master br610 permanent
+3a:41:bc:b8:53:f2 master br610 permanent
+00:00:00:00:00:00 dst 10.6.0.2 self permanent
+00:00:00:00:00:00 dst 10.6.0.3 self permanent
+PING 10.6.60.11 (10.6.60.11) 56(84) bytes of data.
+64 bytes from 10.6.60.11: icmp_seq=1 ttl=64 time=0.238 ms
+64 bytes from 10.6.60.11: icmp_seq=2 ttl=64 time=0.094 ms
+
+--- 10.6.60.11 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1030ms
+rtt min/avg/max/mdev = 0.094/0.166/0.238/0.072 ms
+== captured on hv3&#x27;s underlay
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on hv3-eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+07:45:19.229683 IP 10.6.0.1.45938 &gt; 10.6.0.3.4789: VXLAN, flags [I] (0x08), vni 610
+ARP, Request who-has 10.6.60.11 tell 10.6.60.10, length 28
+
+1 packet captured
+1 packet received by filter
+0 packets dropped by kernel
+== hv1: vxlan610 after
+02:00:02:62:00:0b master br610 
+3a:41:bc:b8:53:f2 vlan 1 master br610 permanent
+3a:41:bc:b8:53:f2 master br610 permanent
+00:00:00:00:00:00 dst 10.6.0.2 self permanent
+00:00:00:00:00:00 dst 10.6.0.3 self permanent
+02:00:02:62:00:0b dst 10.6.0.2 self 
+== hv3: vxlan610 after
+02:00:02:62:00:0a master br610 
+ea:9e:f2:e8:b2:a2 vlan 1 master br610 permanent
+ea:9e:f2:e8:b2:a2 master br610 permanent
+00:00:00:00:00:00 dst 10.6.0.1 self permanent
+00:00:00:00:00:00 dst 10.6.0.2 self permanent
+02:00:02:62:00:0a dst 10.6.0.1 self</pre>
+<h3>Two tenants, one address: who answers</h3>
+<p class="file">evidence6/isolation.txt</p>
+<pre id="evidence-isolation">PING 10.6.60.11 (10.6.60.11) 56(84) bytes of data.
+64 bytes from 10.6.60.11: icmp_seq=1 ttl=64 time=0.162 ms
+64 bytes from 10.6.60.11: icmp_seq=2 ttl=64 time=0.093 ms
+64 bytes from 10.6.60.11: icmp_seq=3 ttl=64 time=0.129 ms
+
+--- 10.6.60.11 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2031ms
+rtt min/avg/max/mdev = 0.093/0.128/0.162/0.028 ms
+10.6.60.11 dev green1-eth0 lladdr 02:00:02:62:00:0b DELAY 
+== captured on orange2 meanwhile
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on orange2-eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+
+0 packets captured
+0 packets received by filter
+0 packets dropped by kernel
+PING 10.6.60.11 (10.6.60.11) 56(84) bytes of data.
+64 bytes from 10.6.60.11: icmp_seq=1 ttl=64 time=0.239 ms
+64 bytes from 10.6.60.11: icmp_seq=2 ttl=64 time=0.154 ms
+
+--- 10.6.60.11 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+rtt min/avg/max/mdev = 0.154/0.196/0.239/0.042 ms
+10.6.60.11 dev orange1-eth0 lladdr 02:00:02:6c:00:0b REACHABLE</pre>
+<h3>The black hole: tenant MTU 1500 on a 1500-byte underlay</h3>
+<p class="file">evidence6/blackhole.txt</p>
+<pre id="evidence-blackhole">PING 10.6.60.11 (10.6.60.11) 56(84) bytes of data.
+64 bytes from 10.6.60.11: icmp_seq=1 ttl=64 time=2.47 ms
+64 bytes from 10.6.60.11: icmp_seq=2 ttl=64 time=0.104 ms
+
+--- 10.6.60.11 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+rtt min/avg/max/mdev = 0.104/1.289/2.474/1.185 ms
+PING 10.6.60.11 (10.6.60.11) 1472(1500) bytes of data.
+
+--- 10.6.60.11 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1025ms
+
+Connecting to host 10.6.60.11, port 5201
+[  5] local 10.6.60.10 port 35864 connected to 10.6.60.11 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec  0.00 Bytes  0.00 bits/sec    2   1.41 KBytes       
+[  5]   1.00-2.00   sec  0.00 Bytes  0.00 bits/sec    1   1.41 KBytes       
+[  5]   2.00-3.00   sec  0.00 Bytes  0.00 bits/sec    0   1.41 KBytes       
+[  5]   3.00-4.00   sec  0.00 Bytes  0.00 bits/sec    1   1.41 KBytes       
+[  5]   4.00-5.00   sec  0.00 Bytes  0.00 bits/sec    0   1.41 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-5.00   sec  0.00 Bytes  0.00 bits/sec    4             sender
+[  5]   0.00-5.00   sec  0.00 Bytes  0.00 bits/sec                  receiver
+
+iperf Done.
+PING 10.6.60.11 (10.6.60.11) 1422(1450) bytes of data.
+1430 bytes from 10.6.60.11: icmp_seq=1 ttl=64 time=0.149 ms
+
+--- 10.6.60.11 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.149/0.149/0.149/0.000 ms
+PING 10.6.60.11 (10.6.60.11) 1423(1451) bytes of data.
+
+--- 10.6.60.11 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms</pre>
+<h3>Two fixes, measured</h3>
+<p class="file">evidence6/fixes.txt</p>
+<pre id="evidence-fixes">== fix A: tenant MTU 1450
+PING 10.6.60.11 (10.6.60.11) 1422(1450) bytes of data.
+1430 bytes from 10.6.60.11: icmp_seq=1 ttl=64 time=1.68 ms
+
+--- 10.6.60.11 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 1.682/1.682/1.682/0.000 ms
+PING 10.6.60.11 (10.6.60.11) 1423(1451) bytes of data.
+ping: local error: message too long, mtu=1450
+
+--- 10.6.60.11 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+
+Connecting to host 10.6.60.11, port 5201
+[  5] local 10.6.60.10 port 36748 connected to 10.6.60.11 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec   246 MBytes  2.06 Gbits/sec    4    388 KBytes       
+[  5]   1.00-2.00   sec   280 MBytes  2.35 Gbits/sec    2    396 KBytes       
+[  5]   2.00-3.00   sec   272 MBytes  2.28 Gbits/sec    4    396 KBytes       
+[  5]   3.00-4.00   sec   284 MBytes  2.39 Gbits/sec    1    396 KBytes       
+[  5]   4.00-5.00   sec   266 MBytes  2.23 Gbits/sec    1    396 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-5.00   sec  1.33 GBytes  2.29 Gbits/sec   12             sender
+[  5]   0.00-5.00   sec  1.33 GBytes  2.29 Gbits/sec                  receiver
+
+iperf Done.
+== fix B: underlay MTU 9000
+PING 10.6.60.11 (10.6.60.11) 1472(1500) bytes of data.
+1480 bytes from 10.6.60.11: icmp_seq=1 ttl=64 time=0.373 ms
+
+--- 10.6.60.11 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.373/0.373/0.373/0.000 ms
+PING 10.6.60.11 (10.6.60.11) 1473(1501) bytes of data.
+ping: local error: message too long, mtu=1500
+
+--- 10.6.60.11 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+
+Connecting to host 10.6.60.11, port 5201
+[  5] local 10.6.60.10 port 37688 connected to 10.6.60.11 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec   291 MBytes  2.44 Gbits/sec    1    434 KBytes       
+[  5]   1.00-2.00   sec   275 MBytes  2.31 Gbits/sec    0    434 KBytes       
+[  5]   2.00-3.00   sec   228 MBytes  1.91 Gbits/sec   90    437 KBytes       
+[  5]   3.00-4.00   sec   219 MBytes  1.83 Gbits/sec    0    437 KBytes       
+[  5]   4.00-5.00   sec   277 MBytes  2.32 Gbits/sec  467    221 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-5.00   sec  1.32 GBytes  2.27 Gbits/sec  558             sender
+[  5]   0.00-5.00   sec  1.32 GBytes  2.27 Gbits/sec                  receiver
+
+iperf Done.</pre></section>
+
+<h2>What I learned</h2>
+<section id="answers"><section id="answer-design"><h3>Describe your design: hypervisors, tenants, VNIs and addresses. Which tenants overlap, and why did you place each VM where you did?</h3><p>My underlay is 10.6.0.0/24 and it have four hypervisors, hv1 to hv4, on 10.6.0.1 until 10.6.0.4. All of them connect to one switch, s1. I made three tenants. Green uses VNI 610 and orange uses VNI 620, and both of them use the same network 10.6.60.0/24. So green1 and orange1 are both 10.6.60.10, green2 and orange2 are both 10.6.60.11, and green3 and orange3 are both 10.6.60.12. Purple uses VNI 630 with its own network 10.6.70.0/24 (purple1 is .10 and purple2 is .11). The VNI is inside the MAC address, for example green2 is 02:00:02:62:00:0b (0x262 = 610) and orange2 is 02:00:02:6c:00:0b (0x26c = 620), so I can know which VM answered even when the IP is same.</p><p>I put the VMs in places that let me test the overlay properly. Green is on hv1, hv2 and hv3, so when green1 ping green2 I can see the flood also going to hv3 even though hv3 is not part of the ping. Orange is on hv1, hv3 and hv4, and orange2 is on hv3 together with green3, and it has the same IP as green2. So hv3 is the main place to check isolation, because a green frame that arrive there must not go to orange2. Purple is only on hv2 and hv4, so its flood list only have one entry, which show that each tenant get its own flood list. Every hypervisor hosts two tenants, so each one have two bridges and two VTEPs, one for each VNI.</p></section>
+<section id="answer-isolation"><h3>Two of your VMs have the same IP address. Using your evidence, explain how a ping reaches the right one — and what would have to go wrong for one tenant to see another&#x27;s traffic.</h3><p>When green1 ping 10.6.60.11, the ARP request goes into br610 on hv1. The only tunnel in that bridge is vxlan610, so the frame is sent with VNI 610 and only to the hypervisors in green&#x27;s flood list, which are hv2 and hv3. On hv3, a packet with VNI 610 is given only to vxlan610, which is in br610. Orange2 is plugged into br620, so it never get the frame. My evidence show this. The neighbour entry on green1 for 10.6.60.11 is 02:00:02:62:00:0b, which is green2. The capture on orange2 during that ping got 0 packets. Then orange1 ping the same address and got 02:00:02:6c:00:0b, which is orange2. So the IP address only matter inside one tenant, and the VNI decide which tenant it is.</p><p>For one tenant to see another tenant&#x27;s traffic, the data or the commands have to be wrong. If two tenants get the same VNI, they would share one segment on every hypervisor, but check_spec() stop this design. If tenant_commands() put a VM port into the wrong bridge, that VM would receive the other tenant&#x27;s broadcasts and could even answer for an IP that overlap. Also VXLAN has no encryption or authentication, so anyone who can send UDP 4789 into the underlay could inject frames into any VNI.</p></section>
+<section id="answer-flood_learn"><h3>Using your evidence, explain what was flooded, to which hypervisors, and what each VTEP learned. With 50 hypervisors in one VNI, how many copies would one broadcast need — and how would EVPN change that?</h3><p>Before any traffic, the vxlan610 table on hv1 only have the two 00:00:00:00:00:00 entries that my code made, to 10.6.0.2 and 10.6.0.3. When green1 ping green2, the first frame is an ARP broadcast. hv1 have no MAC to look up, so it send one unicast copy to each flood entry. This is head-end replication. That is why hv3 captured one VXLAN packet with VNI 610 that contain &quot;ARP, Request who-has 10.6.60.11&quot;, even though the ping was only between hv1 and hv2. hv4 got nothing because it don&#x27;t host green.</p><p>Each VTEP that received a frame learned the sender&#x27;s MAC from the outer source IP. After the ping, hv1 learned green2 (02:00:02:62:00:0b) behind 10.6.0.2, because the ARP reply and the pings came back directly from hv2. hv3 only learned green1 (02:00:02:62:00:0a) behind 10.6.0.1, because it only saw the broadcast and nothing else.</p><p>If there are 50 hypervisors in one VNI, one broadcast needs 49 copies sent from the source hypervisor, and this happen again for every ARP and every unknown MAC. EVPN change this by using BGP as a control plane. Each VTEP advertise which VNIs it have (type-3 routes), so the flood lists are built automatically. It also advertise the MAC and IP of its local VMs (type-2 routes), so the other VTEPs already know where a MAC is before any traffic. With ARP suppression, the local VTEP can answer ARP by itself, so most broadcasts don&#x27;t need to cross the underlay at all.</p></section>
+<section id="answer-mtu"><h3>Compare your two MTU fixes using your measurements. Which would you choose for a data centre, what does each cost, and who has to change what?</h3><p>In the black hole design (all tenants 1500 on a 1500 underlay), a normal ping to green2 worked but ping -s 1472 got 0 reply. iperf3 could connect because the handshake packets are small, but then it moved 0 bytes in 5 seconds. The biggest DF ping that passed was -s 1422 (a 1450 byte packet), and -s 1423 failed. This is because 1450 + 50 bytes of VXLAN = 1500, which is exactly the underlay MTU. The bigger packets was dropped silently and green1 got no error back, so TCP just keep retransmitting. Now check_mtu() refuse this design before anything is built.</p><p>Fix A lower every tenant to 1450. -s 1422 worked and -s 1423 was refused on green1 itself (&quot;message too long, mtu=1450&quot;), so too big packets never enter the tunnel. iperf3 got 2.29 Gbit/s. Fix B raise the underlay to 9000 and keep the tenants at 1500. -s 1472 (a full 1500 byte packet) worked, -s 1473 was refused locally at mtu=1500, and iperf3 got 2.27 Gbit/s. In my lab both results are almost the same. Everything run on one CPU, so the 50 bytes that fix A lose on every packet (around 3%) don&#x27;t really show here, but on real links it would.</p><p>The cost is on different people. Fix A don&#x27;t change the underlay, but every tenant has to set their VMs to 1450, usually by DHCP or cloud-init, and anything inside the VM that expect 1500 (like a VPN or another tunnel) can break. Fix B don&#x27;t change anything for the tenants, but the operator must turn on jumbo frames on every underlay switch port and hypervisor NIC, and if one port is left at 1500 the black hole come back. For a data centre I would choose fix B, and my overlay.yaml use it. The operator own the underlay and only need to change it once, the tenants can keep normal 1500 without even knowing there is an overlay, and 9000 also leave space for bigger tenant MTU later.</p></section>
+<section id="answer-p4"><h3>If your hypervisors&#x27; VTEPs were P4 switches running the lecture&#x27;s vtep.p4, what would have to fill the vtep_encap table, and how? What would replace flood-and-learn?</h3><p>If the VTEPs were P4 switches, the switch would not fill vtep_encap by itself. A controller would fill it. For every VM, the controller would add an entry that match the tenant (VNI) and the VM&#x27;s MAC, with an action that encapsulate the frame and send it to the underlay IP of the hypervisor where that VM is. For example, green2&#x27;s MAC in VNI 610 would go to 10.6.0.2. The controller would write these entries using P4Runtime when the overlay is built, and update them when a VM is created or moved. The controller already know everything it need, because it is the same information that plan() calculate from my overlay.yaml.</p><p>This would replace flood-and-learn. A VTEP don&#x27;t need to see a VM&#x27;s traffic first before it can reach that VM. Broadcasts like ARP could be sent to a replication group for each VNI, built from the same placement data, or the controller or switch could answer the ARP so it is not flooded at all. It is similar to what EVPN do, but with one central controller instead of BGP between the VTEPs.</p></section></section>
+
+<script type="application/json" id="overlay-data">{
+  "design": {
+    "student_id_last4": "2206",
+    "underlay": {
+      "network": "10.6.0.0/24",
+      "mtu": 9000
+    },
+    "hypervisors": [
+      "hv1",
+      "hv2",
+      "hv3",
+      "hv4"
+    ],
+    "tenants": [
+      {
+        "name": "green",
+        "vni": 610,
+        "network": "10.6.60.0/24",
+        "mtu": 1500,
+        "vms": [
+          [
+            "green1",
+            "hv1"
+          ],
+          [
+            "green2",
+            "hv2"
+          ],
+          [
+            "green3",
+            "hv3"
+          ]
+        ]
+      },
+      {
+        "name": "orange",
+        "vni": 620,
+        "network": "10.6.60.0/24",
+        "mtu": 1500,
+        "vms": [
+          [
+            "orange1",
+            "hv1"
+          ],
+          [
+            "orange2",
+            "hv3"
+          ],
+          [
+            "orange3",
+            "hv4"
+          ]
+        ]
+      },
+      {
+        "name": "purple",
+        "vni": 630,
+        "network": "10.6.70.0/24",
+        "mtu": 1500,
+        "vms": [
+          [
+            "purple1",
+            "hv2"
+          ],
+          [
+            "purple2",
+            "hv4"
+          ]
+        ]
+      }
+    ]
+  },
+  "commands": {
+    "hv1": [
+      "ip link add br610 type bridge",
+      "ip link set br610 up",
+      "ip link add vxlan610 type vxlan id 610 local 10.6.0.1 dstport 4789 dev hv1-eth0",
+      "ip link set vxlan610 master br610",
+      "ip link set vxlan610 up",
+      "ip link set hv1-eth1 master br610",
+      "ip link set hv1-eth1 up",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.2",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.3",
+      "ip link add br620 type bridge",
+      "ip link set br620 up",
+      "ip link add vxlan620 type vxlan id 620 local 10.6.0.1 dstport 4789 dev hv1-eth0",
+      "ip link set vxlan620 master br620",
+      "ip link set vxlan620 up",
+      "ip link set hv1-eth2 master br620",
+      "ip link set hv1-eth2 up",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.3",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.4"
+    ],
+    "hv2": [
+      "ip link add br610 type bridge",
+      "ip link set br610 up",
+      "ip link add vxlan610 type vxlan id 610 local 10.6.0.2 dstport 4789 dev hv2-eth0",
+      "ip link set vxlan610 master br610",
+      "ip link set vxlan610 up",
+      "ip link set hv2-eth1 master br610",
+      "ip link set hv2-eth1 up",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.1",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.3",
+      "ip link add br630 type bridge",
+      "ip link set br630 up",
+      "ip link add vxlan630 type vxlan id 630 local 10.6.0.2 dstport 4789 dev hv2-eth0",
+      "ip link set vxlan630 master br630",
+      "ip link set vxlan630 up",
+      "ip link set hv2-eth2 master br630",
+      "ip link set hv2-eth2 up",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan630 dst 10.6.0.4"
+    ],
+    "hv3": [
+      "ip link add br610 type bridge",
+      "ip link set br610 up",
+      "ip link add vxlan610 type vxlan id 610 local 10.6.0.3 dstport 4789 dev hv3-eth0",
+      "ip link set vxlan610 master br610",
+      "ip link set vxlan610 up",
+      "ip link set hv3-eth1 master br610",
+      "ip link set hv3-eth1 up",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.1",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan610 dst 10.6.0.2",
+      "ip link add br620 type bridge",
+      "ip link set br620 up",
+      "ip link add vxlan620 type vxlan id 620 local 10.6.0.3 dstport 4789 dev hv3-eth0",
+      "ip link set vxlan620 master br620",
+      "ip link set vxlan620 up",
+      "ip link set hv3-eth2 master br620",
+      "ip link set hv3-eth2 up",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.1",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.4"
+    ],
+    "hv4": [
+      "ip link add br620 type bridge",
+      "ip link set br620 up",
+      "ip link add vxlan620 type vxlan id 620 local 10.6.0.4 dstport 4789 dev hv4-eth0",
+      "ip link set vxlan620 master br620",
+      "ip link set vxlan620 up",
+      "ip link set hv4-eth1 master br620",
+      "ip link set hv4-eth1 up",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.1",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan620 dst 10.6.0.3",
+      "ip link add br630 type bridge",
+      "ip link set br630 up",
+      "ip link add vxlan630 type vxlan id 630 local 10.6.0.4 dstport 4789 dev hv4-eth0",
+      "ip link set vxlan630 master br630",
+      "ip link set vxlan630 up",
+      "ip link set hv4-eth2 master br630",
+      "ip link set hv4-eth2 up",
+      "bridge fdb append 00:00:00:00:00:00 dev vxlan630 dst 10.6.0.2"
+    ]
+  }
+}</script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true });
+</script>
+</body>
+</html>

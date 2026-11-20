@@ -1,0 +1,4 @@
+PROBLEM: tenant green: MTU 1500 + 50 bytes of VXLAN = 1550, 50 bytes too big for the underlay MTU 1500 (lower the tenant MTU to 1450 or raise the underlay MTU to 1550)
+PROBLEM: tenant orange: MTU 1500 + 50 bytes of VXLAN = 1550, 50 bytes too big for the underlay MTU 1500 (lower the tenant MTU to 1450 or raise the underlay MTU to 1550)
+PROBLEM: tenant purple: MTU 1500 + 50 bytes of VXLAN = 1550, 50 bytes too big for the underlay MTU 1500 (lower the tenant MTU to 1450 or raise the underlay MTU to 1550)
+Fix the design and try again: nothing was built.

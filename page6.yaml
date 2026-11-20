@@ -1,0 +1,41 @@
+# page6.yaml: the words on your Week 6 page. make_page6.py puts each answer under its question.
+# A few sentences each, in your own words, about YOUR overlay and YOUR evidence.
+# Leave a blank line between paragraphs. Don't put your name or your full student ID in this file.
+
+repository: https://github.com/aimanhnu/netlab
+
+answers:
+  design:
+    question: "Describe your design: hypervisors, tenants, VNIs and addresses. Which tenants overlap, and why did you place each VM where you did?"
+    answer: |
+      My underlay is 10.6.0.0/24 and it have four hypervisors, hv1 to hv4, on 10.6.0.1 until 10.6.0.4. All of them connect to one switch, s1. I made three tenants. Green uses VNI 610 and orange uses VNI 620, and both of them use the same network 10.6.60.0/24. So green1 and orange1 are both 10.6.60.10, green2 and orange2 are both 10.6.60.11, and green3 and orange3 are both 10.6.60.12. Purple uses VNI 630 with its own network 10.6.70.0/24 (purple1 is .10 and purple2 is .11). The VNI is inside the MAC address, for example green2 is 02:00:02:62:00:0b (0x262 = 610) and orange2 is 02:00:02:6c:00:0b (0x26c = 620), so I can know which VM answered even when the IP is same.
+
+      I put the VMs in places that let me test the overlay properly. Green is on hv1, hv2 and hv3, so when green1 ping green2 I can see the flood also going to hv3 even though hv3 is not part of the ping. Orange is on hv1, hv3 and hv4, and orange2 is on hv3 together with green3, and it has the same IP as green2. So hv3 is the main place to check isolation, because a green frame that arrive there must not go to orange2. Purple is only on hv2 and hv4, so its flood list only have one entry, which show that each tenant get its own flood list. Every hypervisor hosts two tenants, so each one have two bridges and two VTEPs, one for each VNI.
+  isolation:
+    question: "Two of your VMs have the same IP address. Using your evidence, explain how a ping reaches the right one — and what would have to go wrong for one tenant to see another's traffic."
+    answer: |
+      When green1 ping 10.6.60.11, the ARP request goes into br610 on hv1. The only tunnel in that bridge is vxlan610, so the frame is sent with VNI 610 and only to the hypervisors in green's flood list, which are hv2 and hv3. On hv3, a packet with VNI 610 is given only to vxlan610, which is in br610. Orange2 is plugged into br620, so it never get the frame. My evidence show this. The neighbour entry on green1 for 10.6.60.11 is 02:00:02:62:00:0b, which is green2. The capture on orange2 during that ping got 0 packets. Then orange1 ping the same address and got 02:00:02:6c:00:0b, which is orange2. So the IP address only matter inside one tenant, and the VNI decide which tenant it is.
+
+      For one tenant to see another tenant's traffic, the data or the commands have to be wrong. If two tenants get the same VNI, they would share one segment on every hypervisor, but check_spec() stop this design. If tenant_commands() put a VM port into the wrong bridge, that VM would receive the other tenant's broadcasts and could even answer for an IP that overlap. Also VXLAN has no encryption or authentication, so anyone who can send UDP 4789 into the underlay could inject frames into any VNI.
+  flood_learn:
+    question: "Using your evidence, explain what was flooded, to which hypervisors, and what each VTEP learned. With 50 hypervisors in one VNI, how many copies would one broadcast need — and how would EVPN change that?"
+    answer: |
+      Before any traffic, the vxlan610 table on hv1 only have the two 00:00:00:00:00:00 entries that my code made, to 10.6.0.2 and 10.6.0.3. When green1 ping green2, the first frame is an ARP broadcast. hv1 have no MAC to look up, so it send one unicast copy to each flood entry. This is head-end replication. That is why hv3 captured one VXLAN packet with VNI 610 that contain "ARP, Request who-has 10.6.60.11", even though the ping was only between hv1 and hv2. hv4 got nothing because it don't host green.
+
+      Each VTEP that received a frame learned the sender's MAC from the outer source IP. After the ping, hv1 learned green2 (02:00:02:62:00:0b) behind 10.6.0.2, because the ARP reply and the pings came back directly from hv2. hv3 only learned green1 (02:00:02:62:00:0a) behind 10.6.0.1, because it only saw the broadcast and nothing else.
+
+      If there are 50 hypervisors in one VNI, one broadcast needs 49 copies sent from the source hypervisor, and this happen again for every ARP and every unknown MAC. EVPN change this by using BGP as a control plane. Each VTEP advertise which VNIs it have (type-3 routes), so the flood lists are built automatically. It also advertise the MAC and IP of its local VMs (type-2 routes), so the other VTEPs already know where a MAC is before any traffic. With ARP suppression, the local VTEP can answer ARP by itself, so most broadcasts don't need to cross the underlay at all.
+  mtu:
+    question: "Compare your two MTU fixes using your measurements. Which would you choose for a data centre, what does each cost, and who has to change what?"
+    answer: |
+      In the black hole design (all tenants 1500 on a 1500 underlay), a normal ping to green2 worked but ping -s 1472 got 0 reply. iperf3 could connect because the handshake packets are small, but then it moved 0 bytes in 5 seconds. The biggest DF ping that passed was -s 1422 (a 1450 byte packet), and -s 1423 failed. This is because 1450 + 50 bytes of VXLAN = 1500, which is exactly the underlay MTU. The bigger packets was dropped silently and green1 got no error back, so TCP just keep retransmitting. Now check_mtu() refuse this design before anything is built.
+
+      Fix A lower every tenant to 1450. -s 1422 worked and -s 1423 was refused on green1 itself ("message too long, mtu=1450"), so too big packets never enter the tunnel. iperf3 got 2.29 Gbit/s. Fix B raise the underlay to 9000 and keep the tenants at 1500. -s 1472 (a full 1500 byte packet) worked, -s 1473 was refused locally at mtu=1500, and iperf3 got 2.27 Gbit/s. In my lab both results are almost the same. Everything run on one CPU, so the 50 bytes that fix A lose on every packet (around 3%) don't really show here, but on real links it would.
+
+      The cost is on different people. Fix A don't change the underlay, but every tenant has to set their VMs to 1450, usually by DHCP or cloud-init, and anything inside the VM that expect 1500 (like a VPN or another tunnel) can break. Fix B don't change anything for the tenants, but the operator must turn on jumbo frames on every underlay switch port and hypervisor NIC, and if one port is left at 1500 the black hole come back. For a data centre I would choose fix B, and my overlay.yaml use it. The operator own the underlay and only need to change it once, the tenants can keep normal 1500 without even knowing there is an overlay, and 9000 also leave space for bigger tenant MTU later.
+  p4:
+    question: "If your hypervisors' VTEPs were P4 switches running the lecture's vtep.p4, what would have to fill the vtep_encap table, and how? What would replace flood-and-learn?"
+    answer: |
+      If the VTEPs were P4 switches, the switch would not fill vtep_encap by itself. A controller would fill it. For every VM, the controller would add an entry that match the tenant (VNI) and the VM's MAC, with an action that encapsulate the frame and send it to the underlay IP of the hypervisor where that VM is. For example, green2's MAC in VNI 610 would go to 10.6.0.2. The controller would write these entries using P4Runtime when the overlay is built, and update them when a VM is created or moved. The controller already know everything it need, because it is the same information that plan() calculate from my overlay.yaml.
+
+      This would replace flood-and-learn. A VTEP don't need to see a VM's traffic first before it can reach that VM. Broadcasts like ARP could be sent to a replication group for each VNI, built from the same placement data, or the controller or switch could answer the ARP so it is not flooded at all. It is similar to what EVPN do, but with one central controller instead of BGP between the VTEPs.
