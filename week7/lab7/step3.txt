@@ -1,0 +1,116 @@
+### PUT vlan 30 (#1)
+HTTP/1.1 201 Created
+Server: labapi/1.0 Python/3.12.16
+Date: Thu, 10 Dec 2026 02:32:57 GMT
+Content-Type: application/json
+Content-Length: 35
+Location: /api/v1/vlans/30
+
+{
+  "id": 30,
+  "name": "guests"
+}
+
+### PUT vlan 30 (#2)
+HTTP/1.1 200 OK
+Server: labapi/1.0 Python/3.12.16
+Date: Thu, 10 Dec 2026 02:32:57 GMT
+Content-Type: application/json
+Content-Length: 35
+
+{
+  "id": 30,
+  "name": "guests"
+}
+
+### DELETE vlan 99 (#1)
+HTTP/1.1 204 No Content
+Server: labapi/1.0 Python/3.12.16
+Date: Thu, 10 Dec 2026 02:33:08 GMT
+Content-Length: 0
+
+
+### DELETE vlan 99 (#2)
+HTTP/1.1 404 Not Found
+Server: labapi/1.0 Python/3.12.16
+Date: Thu, 10 Dec 2026 02:33:08 GMT
+Content-Type: application/json
+Content-Length: 35
+
+{
+  "error": "VLAN 99 not found"
+}
+
+### POST acl, no key (#1)
+HTTP/1.1 201 Created
+Server: labapi/1.0 Python/3.12.16
+Date: Thu, 10 Dec 2026 02:33:18 GMT
+Content-Type: application/json
+Content-Length: 153
+Location: /api/v1/acl/entries/1
+
+{
+  "id": 1,
+  "action": "deny",
+  "src": "10.6.30.0/24",
+  "dst": "10.6.20.0/24",
+  "protocol": "tcp",
+  "port": 22,
+  "description": "guests-no-ssh"
+}
+
+### POST acl, no key (#2)
+HTTP/1.1 201 Created
+Server: labapi/1.0 Python/3.12.16
+Date: Thu, 10 Dec 2026 02:33:18 GMT
+Content-Type: application/json
+Content-Length: 153
+Location: /api/v1/acl/entries/2
+
+{
+  "id": 2,
+  "action": "deny",
+  "src": "10.6.30.0/24",
+  "dst": "10.6.20.0/24",
+  "protocol": "tcp",
+  "port": 22,
+  "description": "guests-no-ssh"
+}
+
+### POST acl WITH key (#1)
+HTTP/1.1 201 Created
+Server: labapi/1.0 Python/3.12.16
+Date: Thu, 10 Dec 2026 02:33:51 GMT
+Content-Type: application/json
+Content-Length: 153
+Location: /api/v1/acl/entries/3
+
+{
+  "id": 3,
+  "action": "deny",
+  "src": "10.6.30.0/24",
+  "dst": "10.6.20.0/24",
+  "protocol": "tcp",
+  "port": 22,
+  "description": "guests-no-ssh"
+}
+
+### POST acl WITH key (#2)
+HTTP/1.1 201 Created
+Server: labapi/1.0 Python/3.12.16
+Date: Thu, 10 Dec 2026 02:33:51 GMT
+Content-Type: application/json
+Content-Length: 153
+Location: /api/v1/acl/entries/3
+Idempotent-Replayed: true
+
+{
+  "id": 3,
+  "action": "deny",
+  "src": "10.6.30.0/24",
+  "dst": "10.6.20.0/24",
+  "protocol": "tcp",
+  "port": 22,
+  "description": "guests-no-ssh"
+}
+

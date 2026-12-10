@@ -1,0 +1,13 @@
+logged in as netops
+plan: 10 change(s)
+  rename VLAN 10 users -> staff
+  create VLAN 30 guest_wifi
+  create VLAN 40 printers
+  create VLAN 50 voice
+  rename VLAN 99 old-guest -> mgmt
+  add ACL entry: deny 10.6.30.0/24 -> 10.6.20.0/24 tcp/22 (guest-block-ssh)
+  add ACL entry: permit 10.6.10.0/24 -> 10.6.20.0/24 tcp/443 (staff-web-servers)
+  add ACL entry: permit 10.6.10.0/24 -> 10.6.40.0/24 tcp/9100 (staff-print)
+  add ACL entry: permit 10.6.50.0/24 -> 10.6.20.10/32 udp/5060 (voice-sip)
+  add ACL entry: deny 10.6.30.0/24 -> 10.6.99.0/24 any (guest-block-mgmt)
+dry run: nothing changed
