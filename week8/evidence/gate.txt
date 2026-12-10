@@ -1,0 +1,10 @@
+$ python3 sync.py tests/bad-port-on-icmp.yaml --dry-run
+INVALID: tests/bad-port-on-icmp.yaml rejected by wic2005-intent.yang; nothing planned, nothing sent
+libyang err : When condition "../protocol = 'tcp' or ../protocol = 'udp'" not satisfied. (/wic2005-intent:intent/acl-entry[description='voice-sip']/port)
+libyang err : Must "count(acl-entry[port]) >= 1" depends on a node with a when condition, which has not been evaluated.
+exit=1
+$ env -u LAB_USERNAME -u LAB_PASSWORD python3 sync.py tests/bad-port-on-icmp.yaml --dry-run
+INVALID: tests/bad-port-on-icmp.yaml rejected by wic2005-intent.yang; nothing planned, nothing sent
+libyang err : When condition "../protocol = 'tcp' or ../protocol = 'udp'" not satisfied. (/wic2005-intent:intent/acl-entry[description='voice-sip']/port)
+libyang err : Must "count(acl-entry[port]) >= 1" depends on a node with a when condition, which has not been evaluated.
+exit=1

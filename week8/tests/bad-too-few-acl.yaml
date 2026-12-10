@@ -1,0 +1,15 @@
+# intent.yaml: the desired state for the lab API (student 2206, block 10.6.0.0/16).
+student_id_last4: "2206"
+
+vlans:
+  - {id: 10, name: users}
+  - {id: 20, name: servers}
+  - {id: 30, name: guests}
+  - {id: 40, name: printers}
+  - {id: 50, name: voip}
+  - {id: 60, name: mgmt}
+
+acl:
+  - {action: deny,   src: 10.6.30.0/24, dst: 10.6.20.0/24, protocol: tcp, port: 22,  description: guests-no-ssh}
+  - {action: permit, src: 10.6.10.0/24, dst: 10.6.20.0/24, protocol: tcp, port: 443, description: users-to-servers-https}
+  - {action: deny,   src: 10.6.30.0/24, dst: 10.6.20.0/24, description: guests-deny-rest}

@@ -1,0 +1,16 @@
+student_id_last4: "2206"
+
+vlans:
+  - {id: 10, name: staff}
+  - {id: 20, name: servers}
+  - {id: 30, name: guest_wifi}
+  - {id: 40, name: printers}
+  - {id: 50, name: voice}
+  - {id: 99, name: mgmt}
+
+acl:
+  - {action: deny,   src: 10.6.30.0/24, dst: 10.6.20.0/24, protocol: tcp, port: 22,   description: guest-block-ssh}
+  - {action: permit, src: 10.6.10.0/24, dst: 10.6.20.0/24, protocol: tcp, port: 443,  description: staff-web-servers}
+  - {action: permit, src: 10.6.10.0/24, dst: 10.6.40.0/24, protocol: tcp, port: 9100, description: staff-print}
+  - {action: permit, src: 10.6.50.0/24, dst: 10.6.20.10/32, protocol: udp, port: 5060, description: voice-sip}
+  - {action: deny,   src: 10.6.30.0/24, dst: 10.6.99.0/24}

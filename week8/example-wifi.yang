@@ -1,0 +1,90 @@
+module example-wifi {
+  yang-version 1.1;
+  namespace "urn:example:wifi";
+  prefix wf;
+
+  import example-vlans {
+    prefix vl;
+  }
+
+  organization
+    "WIC2005 lab";
+  contact
+    "Student 2206";
+  description
+    "Wi-Fi networks mapped onto VLANs (Week 8 lab, Step 5).";
+
+  revision 2026-12-10 {
+    description
+      "Initial revision.";
+    reference
+      "WIC2005 Week 8 lab, Step 5.";
+  }
+
+  container wifi {
+    description
+      "Wi-Fi configuration.";
+    list network {
+      key "ssid";
+      description
+        "One Wi-Fi network.";
+      must "security = 'open' or passphrase" {
+        error-message "A secured network needs a passphrase.";
+      }
+      leaf ssid {
+        type string {
+          length "1..32";
+        }
+        description
+          "Network name.";
+      }
+      leaf vlan {
+        type leafref {
+          path "/vl:vlans/vl:vlan/vl:id";
+        }
+        mandatory true;
+        description
+          "VLAN this network is bridged to; must already exist.";
+      }
+      leaf security {
+        type enumeration {
+          enum open;
+          enum wpa2-personal;
+          enum wpa3-personal;
+        }
+        default "wpa3-personal";
+        description
+          "Security mode.";
+      }
+      leaf passphrase {
+        type string {
+          length "8..63";
+        }
+        description
+          "Pre-shared key; required unless security is open.";
+      }
+      leaf-list bands {
+        type enumeration {
+          enum 2.4;
+          enum 5;
+          enum 6;
+        }
+        min-elements 1;
+        description
+          "Radio bands in GHz.";
+      }
+      leaf hidden {
+        type boolean;
+        default "false";
+        description
+          "Hide the SSID from beacons.";
+      }
+      leaf clients {
+        type uint32;
+        config false;
+        description
+          "Number of associated clients, reported by the device.";
+      }
+    }
+  }
+}
