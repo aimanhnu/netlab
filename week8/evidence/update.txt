@@ -1,0 +1,6 @@
+$ pyang -P $M/ietf --check-update-from old/wic2005-intent.yang wic2005-intent.yang
+old/wic2005-intent.yang:0: error: error old/wic2005-intent.yang: [Errno 2] No such file or directory: 'old/wic2005-intent.yang'
+
+$ (scratch: VLAN range narrowed 2..4094 -> 2..1000)
+old/wic2005-intent.yang:0: error: error old/wic2005-intent.yang: [Errno 2] No such file or directory: 'old/wic2005-intent.yang'
+BREAKING CHANGE FLAGGED

@@ -1,0 +1,7 @@
+VALID: /tmp/hb.yaml matches wic2005-intent.yang
+        "dst": "10.6.40.0/24",
+        "dst": "10.6.40.5/24",
+API: 422 {
+  "error": "dst must be a network in CIDR form, such as 10.0.10.0/24"
+}
+

@@ -1,0 +1,181 @@
+module wic2005-intent {
+  yang-version 1.1;
+  namespace "urn:wic2005:intent";
+  prefix wi;
+
+  import ietf-inet-types {
+    prefix inet;
+    reference
+      "RFC 6991: Common YANG Data Types";
+  }
+
+  organization
+    "WIC2005 Programmable Networks, Universiti Malaya";
+  contact
+    "Student 2206 (block 10.6.0.0/16)";
+  description
+    "The schema of a WIC2005 intent file: the VLANs and ACL entries
+     that sync.py pushes to the lab API. Every rule from the comments
+     of intent.yaml is enforced here, so invalid intent is rejected
+     before any plan is made.";
+
+  revision 2026-12-11 {
+    description
+      "Revision 2: optional 'log' flag on ACL entries.";
+  }
+
+  revision 2026-12-10 {
+    description
+      "Initial revision: VLANs and ACL entries for block 10.6.0.0/16.";
+  }
+
+  typedef vlan-id {
+    type uint16 {
+      range "2..1000";
+    }
+    description
+      "A usable VLAN ID. VLAN 1 is the reserved default VLAN.";
+  }
+
+  typedef vlan-name {
+    type string {
+      length "1..32";
+      pattern '[A-Za-z0-9_-]+';
+    }
+    description
+      "1 to 32 letters, digits, '-' or '_'.";
+  }
+
+  typedef own-prefix {
+    type inet:ipv4-prefix {
+      pattern '10\.6\.[0-9]{1,3}\.[0-9]{1,3}/(1[6-9]|2[0-9]|3[0-2])';
+    }
+    description
+      "An IPv4 prefix with a length, inside this student's block
+       10.6.0.0/16 (so the length is 16 to 32).";
+  }
+
+  container intent {
+    description
+      "The complete intent: anything on the API that is not here is
+       removed by sync.py, except VLAN 1.";
+
+    must "count(acl-entry[action = 'permit']) >= 1" {
+      error-message "at least one ACL entry must be a permit";
+    }
+    must "count(acl-entry[action = 'deny']) >= 1" {
+      error-message "at least one ACL entry must be a deny";
+    }
+    must "count(acl-entry[port]) >= 1" {
+      error-message "at least one ACL entry must have a port";
+    }
+
+    leaf student-id-last4 {
+      type string {
+        pattern '[0-9]{4}';
+      }
+      mandatory true;
+      description
+        "The last 4 digits of the student ID.";
+    }
+
+    list vlan {
+      key "id";
+      min-elements 6;
+      description
+        "The VLANs. The key makes each ID appear only once.";
+      leaf id {
+        type vlan-id;
+        description
+          "VLAN ID, 2 to 4094.";
+      }
+      leaf name {
+        type vlan-name;
+        mandatory true;
+        description
+          "VLAN name.";
+      }
+    }
+
+    list acl-entry {
+      key "description";
+      ordered-by user;
+      min-elements 4;
+      description
+        "The ACL entries, in order. The description is the key, so
+         every entry must have one and no two can share it.";
+      leaf description {
+        type string {
+          length "1..64";
+        }
+        description
+          "A unique description of the entry.";
+      }
+      leaf action {
+        type enumeration {
+          enum permit {
+            description
+              "Allow matching traffic.";
+          }
+          enum deny {
+            description
+              "Drop matching traffic.";
+          }
+        }
+        mandatory true;
+        description
+          "What to do with matching traffic.";
+      }
+      leaf src {
+        type own-prefix;
+        mandatory true;
+        description
+          "Source prefix, inside 10.6.0.0/16.";
+      }
+      leaf dst {
+        type own-prefix;
+        mandatory true;
+        description
+          "Destination prefix, inside 10.6.0.0/16.";
+      }
+      leaf protocol {
+        type enumeration {
+          enum tcp {
+            description
+              "TCP.";
+          }
+          enum udp {
+            description
+              "UDP.";
+          }
+          enum icmp {
+            description
+              "ICMP.";
+          }
+          enum any {
+            description
+              "Any protocol.";
+          }
+        }
+        default "any";
+        description
+          "IP protocol to match.";
+      }
+      leaf port {
+        when "../protocol = 'tcp' or ../protocol = 'udp'";
+        type inet:port-number {
+          range "1..65535";
+        }
+        description
+          "Destination port, only for tcp or udp entries.";
+      }
+      leaf log {
+        type boolean;
+        default "false";
+        description
+          "Log traffic that matches this entry. Optional: intent
+           written for revision 1 is still valid.";
+      }
+    }
+  }
+}

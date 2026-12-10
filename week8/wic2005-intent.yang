@@ -19,6 +19,11 @@ module wic2005-intent {
      of intent.yaml is enforced here, so invalid intent is rejected
      before any plan is made.";
 
+  revision 2026-12-11 {
+    description
+      "Revision 2: optional 'log' flag on ACL entries.";
+  }
+
   revision 2026-12-10 {
     description
       "Initial revision: VLANs and ACL entries for block 10.6.0.0/16.";
@@ -163,6 +168,13 @@ module wic2005-intent {
         }
         description
           "Destination port, only for tcp or udp entries.";
+      }
+      leaf log {
+        type boolean;
+        default "false";
+        description
+          "Log traffic that matches this entry. Optional: intent
+           written for revision 1 is still valid.";
       }
     }
   }
